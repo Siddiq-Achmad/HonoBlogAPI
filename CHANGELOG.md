@@ -5,6 +5,13 @@ All notable changes to the **luxima-blog** (Hono Blog API & Sanctuary Portal) wi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-11-29
+
+### Added & Synchronized
+- **Platform Reliability & Geospatial UX Public Announcement + Astro Dependency Sync**:
+  - Published `docs/PUBLIC_ANNOUNCEMENT_LUXIMA_PLATFORM_RELIABILITY_2026.md` detailing non-technical user benefits from the November 2026 v2.5.0 reliability rollout (clearer feedback on form actions, smooth confirmation dialogs without disruptive browser popups, draggable vendor/venue map pins, unified invitation project links, and seamless real-time notifications).
+  - Updated dependencies across `package.json` and `bun.lock`.
+
 ## [1.2.0] - 2026-11-16
 
 ### Added & Synchronized
