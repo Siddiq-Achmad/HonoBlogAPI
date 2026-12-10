@@ -1,5 +1,7 @@
 # 💎 LUXIMA MAGAZINE & EDITORIAL JOURNAL
 
+> **Versi:** `0.4.0` · **Ecosystem Release:** `v2.8.0` (2026-12-10) · **Entitas:** PT. LUXIMA AWEDZ INDONESIA
+
 The premier luxury wedding & haute couture editorial publication. Powered by **Astro v7 (SSR)** with an integrated **Hono API Bridge**, **TailwindCSS v4**, **GSAP ScrollTrigger**, **Lenis Smooth Scroll**, and the signature **LUXIMA Editorial Shape & Bento Grid Architecture**.
 
 ---

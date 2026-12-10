@@ -15,7 +15,21 @@ import { etag } from 'hono/etag'
 
 import { notFoundHandler, globalErrorHandler } from './middleware/error-handler.js'
 import type { Env } from './types/index.js'
+import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+
+const loadServiceVersion = (): string => {
+  try {
+    const pkg = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf-8')) as { version?: string }
+    if (pkg.version) return pkg.version
+  } catch {
+    // Fallback when executed outside repo root
+  }
+  return process.env.npm_package_version || '0.4.0'
+}
+
+const SERVICE_VERSION = loadServiceVersion()
 
 // Route imports
 import { supabase } from './lib/supabase.js'
@@ -105,8 +119,8 @@ const api = app.basePath('/api')
 api.get('/', (c) => c.json({
   success: true,
   service: 'LUXIMA Editorial & Magazine API',
-  version: '1.0.2',
-  engine: 'Astro v7 + Hono v4.7',
+  version: SERVICE_VERSION,
+  engine: 'Astro v7 + Hono v4.13',
   health: '/api/health',
   documentation: 'https://blog.luxima.id/api'
 }))
@@ -123,7 +137,7 @@ api.get('/health', async (c) => {
       database: isDbHealthy ? 'connected' : 'disconnected',
       dbError: error ? error.message : null,
       timestamp: new Date().toISOString(),
-      version: '1.0.2',
+      version: SERVICE_VERSION,
     },
   })
 })
