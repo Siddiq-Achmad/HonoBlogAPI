@@ -4,11 +4,12 @@
 All logging goes to stderr; stdout is reserved for JSON-RPC responses.
 """
 import json
+import re
 import sys
 
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_NAME = "antislop-contrast"
-SERVER_VERSION = "3.2.24"
+SERVER_VERSION = "4.1.6"
 
 TOOLS = [
     {
@@ -35,6 +36,9 @@ def relative_luminance(hex_color):
     h = hex_color.strip().lstrip("#")
     if len(h) == 3:
         h = "".join(ch * 2 for ch in h)
+    # Slicing reads any length, so #00000080 would pass as opaque black. Same check as contrast-check.py.
+    if not re.fullmatch(r"[0-9A-Fa-f]{6}", h):
+        raise ValueError(f"expected a hex color like #FFFFFF, got {hex_color!r}")
     r, g, b = (int(h[i : i + 2], 16) for i in (0, 2, 4))
     return 0.2126 * _channel(r) + 0.7152 * _channel(g) + 0.0722 * _channel(b)
 
@@ -44,6 +48,13 @@ def contrast_ratio(fg, bg):
     l1, l2 = relative_luminance(fg), relative_luminance(bg)
     lighter, darker = max(l1, l2), min(l1, l2)
     return (lighter + 0.05) / (darker + 0.05)
+
+
+def _hex_argument(args, name):
+    value = args.get(name)
+    if not isinstance(value, str):
+        raise ValueError(f"{name} is required: a hex color string like #FFFFFF")
+    return value
 
 
 def check_contrast(fg, bg):
@@ -76,6 +87,10 @@ def _reply(msg_id, result):
     _send({"jsonrpc": "2.0", "id": msg_id, "result": result})
 
 
+def _reply_error(msg_id, code, message):
+    _send({"jsonrpc": "2.0", "id": msg_id, "error": {"code": code, "message": message}})
+
+
 def main():
     for line in sys.stdin:
         line = line.strip()
@@ -84,9 +99,18 @@ def main():
         try:
             msg = json.loads(line)
         except json.JSONDecodeError:
+            _reply_error(None, -32700, "Parse error")
+            continue
+        # A batch array or a bare value used to crash the loop and end the server for the session.
+        if not isinstance(msg, dict):
+            _reply_error(None, -32600, "Invalid Request: expected one JSON-RPC object per line")
             continue
 
-        msg_id = msg.get("id")
+        # No "id" means a notification, and JSON-RPC forbids answering one, even with an error.
+        if "id" not in msg:
+            continue
+
+        msg_id = msg["id"]
         method = msg.get("method")
 
         if method == "initialize":
@@ -95,26 +119,27 @@ def main():
                 "capabilities": {"tools": {}},
                 "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
             })
-        elif method == "notifications/initialized":
-            pass
         elif method == "ping":
             _reply(msg_id, {})
         elif method == "tools/list":
             _reply(msg_id, {"tools": TOOLS})
         elif method == "tools/call":
-            params = msg.get("params") or {}
+            params = msg.get("params")
+            params = params if isinstance(params, dict) else {}
             name = params.get("name")
-            args = params.get("arguments") or {}
-            if name == "check_contrast":
+            args = params.get("arguments", {})
+            if not isinstance(args, dict):
+                _reply_error(msg_id, -32602, "Invalid params: arguments must be an object")
+            elif name == "check_contrast":
                 try:
-                    result = check_contrast(args["foreground"], args["background"])
+                    result = check_contrast(_hex_argument(args, "foreground"), _hex_argument(args, "background"))
                     _reply(msg_id, _text(json.dumps(result)))
                 except Exception as exc:
                     _reply(msg_id, _error("check_contrast failed: " + str(exc)))
             else:
                 _reply(msg_id, _error("Unknown tool: " + str(name)))
-        elif msg_id is not None:
-            _reply(msg_id, {})
+        else:
+            _reply_error(msg_id, -32601, f"Method not found: {method}")
 
 
 if __name__ == "__main__":
