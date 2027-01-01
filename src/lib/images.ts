@@ -111,6 +111,11 @@ export function getPostCoverUrl(
     return DEFAULT_POST_COVER;
   }
 
+  // Serve locally bundled editorial blog & guide covers directly from public/
+  if (trimmed.startsWith('/assets/blog/') || trimmed.startsWith('/assets/guides/')) {
+    return trimmed;
+  }
+
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
     if (trimmed.includes('r2.luxima.id/cdn-cgi/image/')) {
       return trimmed;

@@ -86,7 +86,7 @@ const totalPosts = posts ? posts.length : 16;
                 <div>
                   <div class="flex items-center justify-between text-[10px] uppercase tracking-widest text-neutral-400 font-light mb-1.5">
                     <span class="text-[#a88857] font-semibold">{sanctuaryInfo.sanctuary}</span>
-                    <span>{post.reading_time || 5} Min Baca</span>
+                    <span>{post.reading_time_minutes || post.reading_time || 5} Min Baca</span>
                   </div>
                   <h3 class="font-editorial text-2xl font-semibold text-[#1A1A1A] group-hover:text-[#a88857] transition-colors leading-snug">
                     {post.title}
